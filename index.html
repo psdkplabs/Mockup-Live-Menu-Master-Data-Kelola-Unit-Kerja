@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Informasi Pengawasan — Kelola Unit Kerja</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- TOP NAVBAR (PIXEL-MATCHED TO FIGMA) -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="./logo-kkp.png" class="brand-crest" alt="Logo KKP" />
+        <span>Sistem Informasi Pengawasan</span>
+      </div>
+      <nav class="top-links">
+        <a href="javascript:void(0)">Tanya Data</a>
+        <a href="javascript:void(0)">Sadar Gakkum</a>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <button class="notif-btn" title="Notifikasi">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-badge" id="notif-badge">3</span>
+      </button>
+
+      <div class="dropdown-anchor">
+        <button id="profile-trigger" class="profile-trigger" title="Klik untuk ganti role (Superadmin / Admin UPT)">
+          <div class="avatar-circle" id="profile-avatar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v1.2h19.2v-1.2c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+          </div>
+          <div class="profile-meta">
+            <div class="profile-name" id="profile-name">pengelola.internal</div>
+            <div class="profile-role" id="profile-role">Superuser</div>
+          </div>
+        </button>
+
+        <div id="role-dropdown" class="dropdown-menu" style="width:236px;">
+          <button class="dropdown-item" data-role="superadmin">
+            <span><strong>Superadmin</strong> (Akses Penuh + Draft)</span>
+          </button>
+          <button class="dropdown-item" data-role="admin_upt">
+            <span><strong>Admin UPT</strong> (Tanpa Draft &amp; Aksi)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- APP SHELL -->
+  <div class="app-shell">
+    <!-- SIDEBAR (WITH ALL EXACT OUTLINE ICONS MATCHING FIGMA) -->
+    <aside class="sidebar">
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Kewilayahan</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <span>KKPRL</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        <span>OSS</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span>Momi</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        <span>SKP</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 2.5L21.5 9.5"/><path d="M12 5l7 7-5 5-7-7 5-5z"/><path d="M2 22l7-7"/></svg>
+        <span>Putusan</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="3"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>
+        <span>SIPALKA</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        <span>SiPINA</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>KUSUKA</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        <span>TPKP Nasional</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Pegawai</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span>Korespondensi</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+        <span>Master Jabatan</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+        <span>Pengelolaan Data Pejabat</span>
+      </button>
+
+      <button class="nav-item group-open" id="nav-kelola-group">
+        <span class="nav-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          <span>Kelola Unit Kerja</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+      <div class="nav-sublist">
+        <button class="nav-subitem" data-submenu="dok"><span class="sub-square"></span><span>Dok Unit Kerja</span></button>
+        <button class="nav-subitem active" data-submenu="unit"><span class="sub-square"></span><span>Unit Kerja</span></button>
+        <button class="nav-subitem" data-submenu="area"><span class="sub-square"></span><span>Area Pengawasan</span></button>
+      </div>
+
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="3"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>
+        <span>Awak Kapal Pengawas</span>
+      </button>
+      <button class="nav-item" data-dummy>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Kewenangan</span>
+      </button>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+      <main class="page-body" id="app-main"></main>
+      <footer class="app-footer">
+        <span>COPYRIGHT &copy; 2026 DITJEN PSDKP, All Rights Reserved</span>
+        <div class="footer-right">
+          <button id="btn-toggle-spec" class="spec-footer-link">&lt;/&gt; Spec FE &amp; BE</button>
+          <a href="javascript:void(0)">Direktorat Jenderal PSDKP</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL LAYERS -->
+  <div id="modal-layer-1" class="modal-backdrop"></div>
+  <div id="modal-layer-2" class="modal-backdrop layer-2"></div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- DEVELOPER FE/BE SPEC DRAWER -->
+  <aside id="spec-drawer" class="spec-drawer">
+    <div class="spec-drawer-header">
+      <strong style="font-size:14px;">&lt;/&gt; Spec Handoff Frontend &amp; Backend</strong>
+      <button id="btn-close-spec" style="color:#94A3B8;font-size:20px;">&times;</button>
+    </div>
+    <div class="spec-drawer-body">
+      <div class="spec-card">
+        <h4>1. Role &amp; Akses (RBAC)</h4>
+        <ul>
+          <li><strong>Superadmin:</strong> Akses penuh (Tab Unit Kerja, Sub Unit, Draft, tombol <code>Aksi</code>, tombol <code>Publish</code>, tombol <code>On/Off Status</code>, Checkbox).</li>
+          <li><strong>Admin UPT:</strong> Tab <code>Draft</code>, tombol <code>Aksi</code>, Checkbox, dan tombol <code>On/Off</code> disembunyikan. Hanya bisa lihat <code>Riwayat</code> &amp; edit <code>Informasi Umum</code>.</li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h4>2. Aturan Checkbox &amp; Dropdown Aksi</h4>
+        <ul>
+          <li><strong>Tanpa Ceklis (0 dipilih):</strong> Semua aksi aktif (<code>Penambahan</code>, <code>Peningkatan</code>, <code>Perubahan</code>, <code>Penurunan</code>) &rarr; gunakan Search/Dropdown di dalam modal.</li>
+          <li><strong>Dengan Ceklis (&ge;1 dipilih):</strong> HANYA <code>Perubahan</code> yang aktif (Metode 2). Opsi <code>Penambahan</code>, <code>Peningkatan</code>, <code>Penurunan</code> wajib <code>disabled</code>.</li>
+          <li><strong>Validasi Kelas Unit:</strong> Jika data terceklis punya <code>kelasUnit</code> berbeda, klik <code>Perubahan</code> tampilkan pop-up error <em>Validasi Gagal &mdash; Kelas Unit Berbeda</em>.</li>
+          <li>Baris <code>Tidak Aktif</code> tidak dapat diceklis (<code>disabled</code>).</li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h4>3. Dependensi Kategori Unit (Tambah Unit Kerja)</h4>
+        <ul>
+          <li><code>Kategori = UPT</code> &rarr; <code>Jenis Unit</code> = <code>Pangkalan</code> (locked), <code>Kelas Unit</code> = dropdown <code>Kelas I / II / III</code> (required).</li>
+          <li><code>Kategori = Pusat</code> &rarr; <code>Jenis Unit</code> = dropdown <code>Eselon II / Eselon III</code> (required), <code>Kelas Unit</code> = tidak berlaku (disabled atau hidden, kirim <code>null</code> ke BE).</li>
+          <li><strong>Form Informasi Umum:</strong> <code>Kode Pos</code> full-width 1 baris; <code>Jenis Koordinat</code> sejajar 1 baris dengan <code>Latitude</code>, <code>Longitude</code>, dan Map Pin.</li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h4>4. Peningkatan &amp; Penurunan (Exact 29/11 + 05/12)</h4>
+        <ul>
+          <li><strong>Peningkatan Unit Kerja:</strong> Asal <code>Satwas</code> atau <code>Wilker</code> &rarr; <code>Kategori Unit</code> otomatis <code>UPT</code>, <code>Jenis Unit</code> = <code>Pangkalan</code>, pilih <code>Kelas I/II/III</code>.</li>
+          <li><strong>Penurunan Unit Kerja:</strong> Radio <code>Satwas</code> (pilih Unit Induk) atau <code>Wilker</code> (pilih Unit Induk + Satwas Induk).</li>
+          <li><strong>Peningkatan Satwas:</strong> <code>Wilker</code> naik menjadi <code>Satwas</code> (Search Wilker).</li>
+          <li><strong>Penurunan Satwas:</strong> <code>Satwas</code> turun menjadi <code>Wilker</code> (Search Satwas).</li>
+        </ul>
+      </div>
+
+      <div class="spec-card">
+        <h4>5. Alur Draft &rarr; Publish &amp; Duplikasi Record (BE)</h4>
+        <ul>
+          <li>Semua aksi nomenklatur &amp; toggle On/Off <strong>wajib masuk Tab Draft dulu</strong> (tidak langsung ubah data transaksi) dengan label aksi spesifik (<code>Perubahan Unit Kerja</code>, <code>Nonaktifkan Unit Kerja</code>, dll.).</li>
+          <li>Saat <code>Publish</code>: record lama tetap tersimpan sebagai <code>is_active = false</code> (duplikat/arsip) dengan relasi <code>replaced_by_id</code>, dan record baru aktif <code>is_active = true</code> dengan <code>previous_id</code>.</li>
+          <li>Kolom <code>Status</code> tidak ditampilkan di tabel; status &amp; dasar hukum tampil di <strong>Modal Riwayat</strong> (2 Tab: <code>Riwayat Nomenklatur &amp; Status</code> &amp; <code>Riwayat Informasi Umum</code>) + sub-teks relasi di baris tabel.</li>
+        </ul>
+        <pre>{
+  "action": "PERUBAHAN_UNIT_KERJA",
+  "staging": "DRAFT",
+  "on_publish": {
+    "old_record": { "id": "upt-01-old", "is_active": false, "replaced_by": "upt-01-new" },
+    "new_record": { "id": "upt-01-new", "is_active": true, "previous_id": "upt-01-old" },
+    "peraturan": "Permen KP Nomor 19 Tahun 2026"
+  }
+}</pre>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
