@@ -412,8 +412,6 @@
                 <td>
                   <div class="unit-name-cell">
                     <span>${esc(r.nama)}</span>
-                    ${r.prevName ? `<button class="rel-subtext" data-open-riwayat="${r.id}">↳ Aktif • Sebelumnya: ${esc(r.prevName)}</button>` : ""}
-                    ${r.replacedBy ? `<button class="rel-subtext link" data-open-riwayat="${r.id}">↳ Tidak Aktif &rarr; ${esc(r.replacedBy)} &nearr;</button>` : ""}
                   </div>
                 </td>
                 <td>${esc(r.akronim)}</td>
@@ -423,7 +421,7 @@
                 <td>
                   <div class="row-actions">
                     <button class="act-btn riwayat" data-open-riwayat="${r.id}" title="Lihat Riwayat &amp; Status">${ICONS.riwayat}</button>
-                    <button class="act-btn edit" data-open-edit-unit="${r.id}" title="Edit Informasi Umum">${ICONS.edit}</button>
+                    <button class="act-btn edit" data-open-edit-unit="${r.id}" ${!r.aktif ? `disabled title="Unit Tidak Aktif tidak dapat diedit"` : `title="Edit Informasi Umum"`}>${ICONS.edit}</button>
                     ${isSuper ? `
                       <button class="act-btn ${r.aktif ? "off" : "on"}" data-toggle-status="unit:${r.id}" title="${r.aktif ? "Nonaktifkan Unit Kerja (Masuk Draft)" : "Aktifkan Unit Kerja (Masuk Draft)"}">${ICONS.power}</button>
                     ` : ""}
@@ -460,7 +458,7 @@
                 <td>
                   <div class="row-actions">
                     <button class="act-btn riwayat" data-open-riwayat="upt-01-new" title="Lihat Contoh Riwayat (UPT Jakarta)">${ICONS.riwayat}</button>
-                    <button class="act-btn edit" data-open-edit-satwas="${r.id}" title="Edit Informasi Umum Satwas">${ICONS.edit}</button>
+                    <button class="act-btn edit" data-open-edit-satwas="${r.id}" ${!r.aktif ? `disabled title="Satwas Tidak Aktif tidak dapat diedit"` : `title="Edit Informasi Umum Satwas"`}>${ICONS.edit}</button>
                     ${isSuper ? `<button class="act-btn ${r.aktif ? "off" : "on"}" data-toggle-status="satwas:${r.id}" title="${r.aktif ? "Nonaktifkan Satwas (Masuk Draft)" : "Aktifkan Satwas (Masuk Draft)"}">${ICONS.power}</button>` : ""}
                   </div>
                 </td>
@@ -497,7 +495,7 @@
                 <td>
                   <div class="row-actions">
                     <button class="act-btn riwayat" data-open-riwayat="upt-01-new" title="Lihat Contoh Riwayat (UPT Jakarta)">${ICONS.riwayat}</button>
-                    <button class="act-btn edit" data-open-edit-wilker="${r.id}" title="Edit Informasi Umum Wilker">${ICONS.edit}</button>
+                    <button class="act-btn edit" data-open-edit-wilker="${r.id}" ${!r.aktif ? `disabled title="Wilker Tidak Aktif tidak dapat diedit"` : `title="Edit Informasi Umum Wilker"`}>${ICONS.edit}</button>
                     ${isSuper ? `<button class="act-btn ${r.aktif ? "off" : "on"}" data-toggle-status="wilker:${r.id}" title="${r.aktif ? "Nonaktifkan Wilker (Masuk Draft)" : "Aktifkan Wilker (Masuk Draft)"}">${ICONS.power}</button>` : ""}
                   </div>
                 </td>
