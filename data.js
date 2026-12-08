@@ -127,6 +127,10 @@ window.PSDKP_DATA = {
     wilker: [
       { id: "dr-w1", unitKerja: "PANGKALAN PSDKP KELAS II MEDAN", satwas: "Satuan Pengawasan SDKP Asahan", nama: "Wilker Batu Bara", jenisAksi: "Perubahan Wilker", badgeClass: "perubahan", updatedAt: "05 Des 2026, 07:55" },
       { id: "dr-w2", unitKerja: "PANGKALAN PSDKP KELAS II BALI", satwas: "Satuan Pengawasan SDKP Jembrana", nama: "Wilker Negara", jenisAksi: "Penambahan Wilker", badgeClass: "penambahan", updatedAt: "04 Des 2026, 14:12" }
+    ],
+    area: [
+      { id: "dr-a1", areaIds: ["ap-2"], provinsi: "Jawa Barat", kota: "Kabupaten Indramayu", upt: "Pangkalan PSDKP Kelas I Jakarta", satwas: "Satuan Pengawasan SDKP Indramayu", wilker: "-", jenisAksi: "Tandai Area Pengawasan", badgeClass: "penambahan", updatedAt: "08 Des 2026, 13:50", payload: { action: "ASSIGN", aktif: true } },
+      { id: "dr-a2", areaIds: ["ap-4"], provinsi: "Jawa Tengah", kota: "Kota Tegal", upt: "Pangkalan PSDKP Kelas I Jakarta", satwas: "Satuan Pengawasan SDKP Tegal", wilker: "-", jenisAksi: "Ganti Area Pengawasan", badgeClass: "perubahan", updatedAt: "08 Des 2026, 13:40", payload: { action: "ASSIGN", aktif: true } }
     ]
   },
 

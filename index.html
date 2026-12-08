@@ -204,7 +204,7 @@
       <div class="spec-card">
         <h4>5. Alur Draft &rarr; Publish &amp; Duplikasi Record (BE)</h4>
         <ul>
-          <li>Semua aksi nomenklatur &amp; toggle On/Off <strong>wajib masuk Tab Draft dulu</strong> (tidak langsung ubah data transaksi) dengan label aksi spesifik (<code>Perubahan Unit Kerja</code>, <code>Nonaktifkan Unit Kerja</code>, dll.).</li>
+          <li>Semua aksi nomenklatur, toggle On/Off, dan <strong>Tandai / Ganti / Kosongkan Area Pengawasan</strong> wajib masuk <strong>Tab Draft</strong> dulu (tidak langsung ubah data transaksi) dengan label aksi spesifik (<code>Perubahan Unit Kerja</code>, <code>Tandai Area Pengawasan</code>, dll.).</li>
           <li>Saat <code>Publish</code>: record lama tetap tersimpan sebagai <code>is_active = false</code> (duplikat/arsip) dengan relasi <code>replaced_by_id</code>, dan record baru aktif <code>is_active = true</code> dengan <code>previous_id</code>.</li>
           <li>Kolom <code>Status</code> tidak ditampilkan di tabel; status &amp; dasar hukum tampil di <strong>Modal Riwayat</strong> (2 Tab: <code>Riwayat Nomenklatur &amp; Status</code> &amp; <code>Riwayat Informasi Umum</code>) + sub-teks relasi di baris tabel.</li>
         </ul>

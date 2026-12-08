@@ -7,8 +7,10 @@
     subUnitTab: "satwas", // 'satwas' | 'wilker'
     draftSubTab: "unit",  // 'unit' | 'satwas' | 'wilker'
     dokTab: "dokumen",    // 'dokumen' | 'kelas'
+    areaTab: "data",      // 'data' | 'draft'
     areaProvFilter: "all",
     areaSelectedIds: new Set(),
+    areaDraftSelectedIds: new Set(["dr-a1"]),
     search: "",
     statusFilter: "all", // 'all' | 'active' | 'inactive'
     pageSize: 10,
@@ -2315,17 +2317,30 @@
     });
   }
 
-  // ======================== SIDEBAR SUBMENU 3: AREA PENGAWASAN (FULL FIGMA PARITY 06C, 06D, 06E) ========================
+  // ======================== SIDEBAR SUBMENU 3: AREA PENGAWASAN (FULL FIGMA PARITY + DRAFT & PUBLISH) ========================
   function renderAreaPengawasan() {
+    const isSuper = state.role === "superadmin";
+    if (!isSuper && state.areaTab === "draft") state.areaTab = "data";
+    const isDraft = isSuper && state.areaTab === "draft";
     const q = state.search.trim().toLowerCase();
     const provs = [...new Set(state.areaPengawasan.map(a => a.provinsi))];
-    const rows = state.areaPengawasan.filter(a => {
+
+    const dataRows = state.areaPengawasan.filter(a => {
       if (state.areaProvFilter !== "all" && a.provinsi !== state.areaProvFilter) return false;
       if (!q) return true;
       return Object.values(a).some(v => typeof v === "string" && v.toLowerCase().includes(q));
     });
-    const allChecked = rows.length > 0 && rows.every(r => state.areaSelectedIds.has(r.id));
+
+    const draftRows = state.drafts.area.filter(d => {
+      if (!q) return true;
+      return Object.values(d).some(v => typeof v === "string" && v.toLowerCase().includes(q));
+    });
+
+    const allChecked = isDraft
+      ? (draftRows.length > 0 && draftRows.every(r => state.areaDraftSelectedIds.has(r.id)))
+      : (dataRows.length > 0 && dataRows.every(r => state.areaSelectedIds.has(r.id)));
     const hasSel = state.areaSelectedIds.size > 0;
+    const draftSelCount = draftRows.filter(d => state.areaDraftSelectedIds.has(d.id)).length;
 
     return `
       <div class="breadcrumb">
@@ -2335,31 +2350,57 @@
         <span class="current">Area Pengawasan</span>
       </div>
 
-      <div class="action-strip">
-        ${hasSel ? `
-          <div class="selection-pill">
-            <span>${state.areaSelectedIds.size} area pengawasan terceklis</span>
-            <button class="selection-clear" id="btn-area-clear">Reset Ceklis</button>
-          </div>
-        ` : `<div></div>`}
-        <div class="dropdown-anchor">
-          <button class="btn-primary" id="btn-area-aksi" ${!hasSel ? `disabled title="Ceklis minimal 1 area pengawasan terlebih dahulu"` : ""}>Aksi</button>
-          <div class="dropdown-menu" id="area-aksi-dd">
-            <button class="dropdown-item" data-area-aksi="tandai">Tandai Area Pengawasan</button>
-            <button class="dropdown-item" data-area-aksi="ganti">Ganti Area Pengawasan</button>
+      <div class="main-tabs">
+        <button class="tab-btn ${!isDraft ? "active" : ""}" data-area-tab="data">Area Pengawasan</button>
+        ${isSuper ? `
+          <button class="tab-btn ${isDraft ? "active" : ""}" data-area-tab="draft">
+            Draft <span class="tab-count">${state.drafts.area.length}</span>
+          </button>
+        ` : ""}
+      </div>
+
+      ${!isSuper ? `
+        <div class="action-strip">
+          <div class="info-banner neutral">
+            Akses <strong>Admin UPT</strong> &mdash; Tab Draft dan tombol Aksi Area Pengawasan disembunyikan.
           </div>
         </div>
-      </div>
+      ` : isDraft ? `
+        <div class="action-strip">
+          <div class="info-banner">
+            Data Draft hasil Tandai / Ganti / Kosongkan Area Pengawasan sebelum di-publish ke data transaksi. Klik Edit untuk revisi atau klik <strong>Publish</strong>.
+          </div>
+          <button class="btn-primary" id="btn-area-publish" ${state.drafts.area.length === 0 ? "disabled" : ""}>
+            Publish${draftSelCount > 0 ? ` (${draftSelCount})` : ""}
+          </button>
+        </div>
+      ` : `
+        <div class="action-strip">
+          ${hasSel ? `
+            <div class="selection-pill">
+              <span>${state.areaSelectedIds.size} area pengawasan terceklis</span>
+              <button class="selection-clear" id="btn-area-clear">Reset Ceklis</button>
+            </div>
+          ` : `<div></div>`}
+          <div class="dropdown-anchor">
+            <button class="btn-primary" id="btn-area-aksi" ${!hasSel ? `disabled title="Ceklis minimal 1 area pengawasan terlebih dahulu"` : ""}>Aksi</button>
+            <div class="dropdown-menu" id="area-aksi-dd">
+              <button class="dropdown-item" data-area-aksi="tandai">Tandai Area Pengawasan</button>
+              <button class="dropdown-item" data-area-aksi="ganti">Ganti Area Pengawasan</button>
+            </div>
+          </div>
+        </div>
+      `}
 
       <div class="table-section">
         <div class="table-toolbar">
           <div class="table-toolbar-left">
-            ${state.areaProvFilter !== "all" ? `
+            ${!isDraft && state.areaProvFilter !== "all" ? `
               <span class="selection-pill">
                 Provinsi: ${esc(state.areaProvFilter)}
                 <button class="selection-clear" id="btn-area-reset-prov">&times; Hapus Filter</button>
               </span>
-            ` : ""}
+            ` : isDraft ? `<span style="font-size:12px;color:#64748B;font-weight:500;">Pilih baris draft lalu klik <strong>Publish</strong> untuk menerapkan penandaan area.</span>` : ""}
           </div>
           <div class="table-toolbar-right">
             <div class="search-box">
@@ -2367,59 +2408,103 @@
               <input type="text" id="area-search" placeholder="Cari disini..." value="${esc(state.search)}" />
             </div>
             <button class="icon-outline-btn" title="Atur Kolom">${ICONS.cols}</button>
-            <button class="icon-outline-btn ${state.areaProvFilter !== "all" ? "active" : ""}" id="btn-area-filter" title="Filter Provinsi">${ICONS.filter}</button>
-            <div class="filter-popover" id="area-filter-pop">
-              <label>Filter Provinsi Area Pengawasan</label>
-              <select id="area-prov-select">
-                <option value="all" ${state.areaProvFilter === "all" ? "selected" : ""}>Semua Provinsi (${state.areaPengawasan.length})</option>
-                ${provs.map(p => `<option value="${esc(p)}" ${state.areaProvFilter === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
-              </select>
-            </div>
+            ${!isDraft ? `
+              <button class="icon-outline-btn ${state.areaProvFilter !== "all" ? "active" : ""}" id="btn-area-filter" title="Filter Provinsi">${ICONS.filter}</button>
+              <div class="filter-popover" id="area-filter-pop">
+                <label>Filter Provinsi Area Pengawasan</label>
+                <select id="area-prov-select">
+                  <option value="all" ${state.areaProvFilter === "all" ? "selected" : ""}>Semua Provinsi (${state.areaPengawasan.length})</option>
+                  ${provs.map(p => `<option value="${esc(p)}" ${state.areaProvFilter === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
+                </select>
+              </div>
+            ` : ""}
           </div>
         </div>
 
         <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th class="col-check"><input type="checkbox" class="cb-input" id="cb-area-all" ${allChecked ? "checked" : ""} /></th>
-                <th style="min-width:250px;">Area Pengawasan</th>
-                <th style="min-width:340px;">Unit Pengawasan</th>
-                <th>Status</th>
-                <th style="width:110px;">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.map(a => `
-                <tr class="${a.aktif ? "" : "row-inactive"}">
-                  <td class="col-check"><input type="checkbox" class="cb-input cb-area-row" data-id="${a.id}" ${state.areaSelectedIds.has(a.id) ? "checked" : ""} /></td>
-                  <td style="white-space:normal;line-height:1.5;">
-                    <div><strong>Provinsi :</strong> ${esc(a.provinsi)}</div>
-                    <div><strong>Kota/Kab :</strong> ${esc(a.kota)}</div>
-                  </td>
-                  <td style="white-space:normal;line-height:1.5;">
-                    <div><strong>UPT :</strong> ${esc(a.upt)}</div>
-                    <div><strong>Satwas :</strong> ${esc(a.satwas)}</div>
-                    <div><strong>Wilker :</strong> ${esc(a.wilker)}</div>
-                  </td>
-                  <td><span class="badge ${a.aktif ? "aktif" : "tidak-aktif"}">${a.aktif ? "Aktif" : "Tidak Aktif"}</span></td>
-                  <td>
-                    <div class="row-actions">
-                      <button class="act-btn edit" data-area-edit-one="${a.id}" title="Tandai / Ganti Area Ini">${ICONS.edit}</button>
-                      <button class="act-btn hapus" data-area-reset-one="${a.id}" title="Kosongkan Penandaan">${ICONS.trash}</button>
-                    </div>
-                  </td>
+          ${isDraft ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" class="cb-input" id="cb-area-draft-all" ${allChecked ? "checked" : ""} /></th>
+                  <th style="min-width:220px;">Area Pengawasan</th>
+                  <th style="min-width:290px;">Unit Pengawasan</th>
+                  <th>Jenis Aksi</th>
+                  <th>Terakhir Diubah</th>
+                  <th style="width:142px;">Aksi</th>
                 </tr>
-              `).join("")}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                ${draftRows.length === 0 ? `<tr><td colspan="6" style="text-align:center;padding:32px;color:#94A3B8;">Belum ada data Draft Area Pengawasan.</td></tr>` : draftRows.map(d => `
+                  <tr>
+                    <td class="col-check"><input type="checkbox" class="cb-input cb-area-draft-row" data-id="${d.id}" ${state.areaDraftSelectedIds.has(d.id) ? "checked" : ""} /></td>
+                    <td style="white-space:normal;line-height:1.5;">
+                      <div><strong>Provinsi :</strong> ${esc(d.provinsi)}</div>
+                      <div><strong>Kota/Kab :</strong> ${esc(d.kota)}</div>
+                    </td>
+                    <td style="white-space:normal;line-height:1.5;">
+                      <div><strong>UPT :</strong> ${esc(d.upt)}</div>
+                      <div><strong>Satwas :</strong> ${esc(d.satwas)}</div>
+                      <div><strong>Wilker :</strong> ${esc(d.wilker)}</div>
+                    </td>
+                    <td><span class="badge ${esc(d.badgeClass)}">${esc(d.jenisAksi)}</span></td>
+                    <td>${esc(d.updatedAt)}</td>
+                    <td>
+                      <div class="row-actions">
+                        <button class="act-btn edit" data-area-draft-edit="${d.id}" title="Edit Revisi Draft">${ICONS.edit}</button>
+                        <button class="act-btn publish" data-area-draft-pub="${d.id}" title="Publish Draft Ini">${ICONS.publish}</button>
+                        <button class="act-btn hapus" data-area-draft-del="${d.id}" title="Hapus Draft">${ICONS.trash}</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          ` : `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  ${isSuper ? `<th class="col-check"><input type="checkbox" class="cb-input" id="cb-area-all" ${allChecked ? "checked" : ""} /></th>` : ""}
+                  <th style="min-width:250px;">Area Pengawasan</th>
+                  <th style="min-width:340px;">Unit Pengawasan</th>
+                  <th>Status</th>
+                  ${isSuper ? `<th style="width:110px;">Aksi</th>` : ""}
+                </tr>
+              </thead>
+              <tbody>
+                ${dataRows.map(a => `
+                  <tr class="${a.aktif ? "" : "row-inactive"}">
+                    ${isSuper ? `<td class="col-check"><input type="checkbox" class="cb-input cb-area-row" data-id="${a.id}" ${state.areaSelectedIds.has(a.id) ? "checked" : ""} /></td>` : ""}
+                    <td style="white-space:normal;line-height:1.5;">
+                      <div><strong>Provinsi :</strong> ${esc(a.provinsi)}</div>
+                      <div><strong>Kota/Kab :</strong> ${esc(a.kota)}</div>
+                    </td>
+                    <td style="white-space:normal;line-height:1.5;">
+                      <div><strong>UPT :</strong> ${esc(a.upt)}</div>
+                      <div><strong>Satwas :</strong> ${esc(a.satwas)}</div>
+                      <div><strong>Wilker :</strong> ${esc(a.wilker)}</div>
+                    </td>
+                    <td><span class="badge ${a.aktif ? "aktif" : "tidak-aktif"}">${a.aktif ? "Aktif" : "Tidak Aktif"}</span></td>
+                    ${isSuper ? `
+                      <td>
+                        <div class="row-actions">
+                          <button class="act-btn edit" data-area-edit-one="${a.id}" title="Tandai / Ganti Area Ini">${ICONS.edit}</button>
+                          <button class="act-btn hapus" data-area-reset-one="${a.id}" title="Kosongkan Penandaan (Masuk Draft)">${ICONS.trash}</button>
+                        </div>
+                      </td>
+                    ` : ""}
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `}
         </div>
 
         <div class="table-footer">
           <div class="pager-left">
             <span>Baris</span>
             <select><option>10</option></select>
-            <span>1&ndash;${rows.length} dari ${rows.length}</span>
+            <span>1&ndash;${isDraft ? draftRows.length : dataRows.length} dari ${isDraft ? draftRows.length : dataRows.length}</span>
           </div>
           <div class="pager-right">
             <button class="page-num" disabled>&lsaquo;</button>
@@ -2432,6 +2517,13 @@
   }
 
   function bindAreaEvents() {
+    $$("[data-area-tab]").forEach(btn => {
+      btn.onclick = () => {
+        state.areaTab = btn.dataset.areaTab;
+        state.search = "";
+        render();
+      };
+    });
     const s = $("#area-search");
     if (s) {
       s.oninput = (e) => {
@@ -2479,6 +2571,72 @@
       };
     });
 
+    // Draft table checkboxes & actions
+    const cbDraftAll = $("#cb-area-draft-all");
+    if (cbDraftAll) {
+      cbDraftAll.onchange = (e) => {
+        $$(".cb-area-draft-row").forEach(cb => {
+          if (e.target.checked) state.areaDraftSelectedIds.add(cb.dataset.id);
+          else state.areaDraftSelectedIds.delete(cb.dataset.id);
+        });
+        render();
+      };
+    }
+    $$(".cb-area-draft-row").forEach(cb => {
+      cb.onchange = (e) => {
+        if (e.target.checked) state.areaDraftSelectedIds.add(cb.dataset.id);
+        else state.areaDraftSelectedIds.delete(cb.dataset.id);
+        render();
+      };
+    });
+
+    const pubBtn = $("#btn-area-publish");
+    if (pubBtn) {
+      pubBtn.onclick = () => {
+        const targets = state.drafts.area.filter(d => state.areaDraftSelectedIds.has(d.id));
+        const ids = targets.length > 0 ? targets.map(d => d.id) : state.drafts.area.map(d => d.id);
+        openConfirmPublishAreaModal(ids);
+      };
+    }
+    $$("[data-area-draft-pub]").forEach(b => {
+      b.onclick = () => openConfirmPublishAreaModal([b.dataset.areaDraftPub]);
+    });
+    $$("[data-area-draft-edit]").forEach(b => {
+      b.onclick = () => {
+        const d = state.drafts.area.find(x => x.id === b.dataset.areaDraftEdit);
+        if (d) openAreaAssignModal("ganti", d.areaIds || ["ap-4"], d.satwas !== "-", d.wilker !== "-", d.id);
+      };
+    });
+    $$("[data-area-draft-del]").forEach(b => {
+      b.onclick = () => {
+        openModal(`
+          <div class="modal-box compact">
+            <div class="modal-header">
+              <h3>Konfirmasi Hapus Draft Area Pengawasan</h3>
+              <button class="modal-close" id="c-close">&times;</button>
+            </div>
+            <div class="modal-body">
+              <p style="font-weight:500;">Apakah Anda yakin ingin menghapus data draft Area Pengawasan ini?</p>
+              <div class="alert-box red">Data perubahan pada Draft akan dihapus permanen tanpa memengaruhi data transaksi aktif.</div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-outline" id="c-cancel">Batal</button>
+              <button class="btn-danger" id="c-ok">Ya, Hapus Draft</button>
+            </div>
+          </div>
+        `, 2);
+        $("#c-close", $("#modal-layer-2")).onclick = () => closeModal(2);
+        $("#c-cancel", $("#modal-layer-2")).onclick = () => closeModal(2);
+        $("#c-ok", $("#modal-layer-2")).onclick = () => {
+          state.drafts.area = state.drafts.area.filter(x => x.id !== b.dataset.areaDraftDel);
+          state.areaDraftSelectedIds.delete(b.dataset.areaDraftDel);
+          closeModal(2);
+          render();
+          showToast("Draft Area Pengawasan berhasil dihapus.", "success");
+        };
+      };
+    });
+
     const aksiBtn = $("#btn-area-aksi");
     const aksiDd = $("#area-aksi-dd");
     if (aksiBtn && aksiDd) {
@@ -2504,16 +2662,51 @@
     $$("[data-area-reset-one]").forEach(b => {
       b.onclick = () => {
         const rec = state.areaPengawasan.find(a => a.id === b.dataset.areaResetOne);
-        if (rec) {
-          rec.upt = "-"; rec.satwas = "-"; rec.wilker = "-"; rec.aktif = false;
+        if (!rec) return;
+        openModal(`
+          <div class="modal-box compact">
+            <div class="modal-header">
+              <h3>Konfirmasi Kosongkan Penandaan Area</h3>
+              <button class="modal-close" id="c-close">&times;</button>
+            </div>
+            <div class="modal-body">
+              <p style="font-weight:500;">Kosongkan penandaan unit untuk <strong>${esc(rec.kota)}, ${esc(rec.provinsi)}</strong>?</p>
+              <div class="alert-box amber">Perubahan tidak langsung mengubah data transaksi. Data akan masuk ke <strong>Tab Draft</strong> terlebih dahulu sebelum di-publish.</div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-outline" id="c-cancel">Batal</button>
+              <button class="btn-danger" id="c-ok">Simpan ke Draft</button>
+            </div>
+          </div>
+        `, 2);
+        $("#c-close", $("#modal-layer-2")).onclick = () => closeModal(2);
+        $("#c-cancel", $("#modal-layer-2")).onclick = () => closeModal(2);
+        $("#c-ok", $("#modal-layer-2")).onclick = () => {
+          const entry = {
+            id: "dr-a-" + Date.now(),
+            areaIds: [rec.id],
+            provinsi: rec.provinsi,
+            kota: rec.kota,
+            upt: "-",
+            satwas: "-",
+            wilker: "-",
+            jenisAksi: "Kosongkan Area Pengawasan",
+            badgeClass: "nonaktif",
+            updatedAt: nowLabel(),
+            payload: { action: "RESET", aktif: false }
+          };
+          state.drafts.area.unshift(entry);
+          state.areaDraftSelectedIds.add(entry.id);
+          state.areaTab = "draft";
+          closeModal(2);
           render();
-          showToast(`Penandaan Area Pengawasan ${rec.kota} dikosongkan.`, "info");
-        }
+          showToast(`Pengajuan "Kosongkan Area Pengawasan" masuk ke Tab Draft.`, "success");
+        };
       };
     });
   }
 
-  function openAreaAssignModal(mode, targetIds, showSatwas = false, showWilker = false) {
+  function openAreaAssignModal(mode, targetIds, showSatwas = false, showWilker = false, editDraftId = null) {
     const isGanti = mode === "ganti";
     const targets = state.areaPengawasan.filter(a => targetIds.includes(a.id));
     const activeUpts = state.unitKerja.filter(u => u.aktif && u.kategori === "UPT");
@@ -2578,7 +2771,7 @@
         </form>
         <div class="modal-footer">
           <button class="btn-outline" id="m-cancel">Batal</button>
-          <button class="btn-primary" id="m-submit">Simpan</button>
+          <button class="btn-primary" id="m-submit">Simpan ke Draft</button>
         </div>
       </div>
     `, 1);
@@ -2586,26 +2779,114 @@
     $("#m-close").onclick = () => closeModal(1);
     $("#m-cancel").onclick = () => closeModal(1);
     const addS = $("#btn-add-satwas");
-    if (addS) addS.onclick = () => openAreaAssignModal(mode, targetIds, true, false);
+    if (addS) addS.onclick = () => openAreaAssignModal(mode, targetIds, true, false, editDraftId);
     const rmS = $("#btn-rm-satwas");
-    if (rmS) rmS.onclick = () => openAreaAssignModal(mode, targetIds, false, false);
+    if (rmS) rmS.onclick = () => openAreaAssignModal(mode, targetIds, false, false, editDraftId);
     const addW = $("#btn-add-wilker");
-    if (addW) addW.onclick = () => openAreaAssignModal(mode, targetIds, true, true);
+    if (addW) addW.onclick = () => openAreaAssignModal(mode, targetIds, true, true, editDraftId);
     const rmW = $("#btn-rm-wilker");
-    if (rmW) rmW.onclick = () => openAreaAssignModal(mode, targetIds, true, false);
+    if (rmW) rmW.onclick = () => openAreaAssignModal(mode, targetIds, true, false, editDraftId);
 
     $("#m-submit").onclick = () => {
       const fd = new FormData($("#form-area-assign"));
-      targets.forEach(t => {
-        t.upt = fd.get("upt") || "-";
-        t.satwas = showSatwas ? (fd.get("satwas") || "-") : "-";
-        t.wilker = (showSatwas && showWilker) ? (fd.get("wilker") || "-") : "-";
-        t.aktif = true;
+      const uptVal = fd.get("upt") || "-";
+      const satwasVal = showSatwas ? (fd.get("satwas") || "-") : "-";
+      const wilkerVal = (showSatwas && showWilker) ? (fd.get("wilker") || "-") : "-";
+      const aksiLabel = isGanti ? "Ganti Area Pengawasan" : "Tandai Area Pengawasan";
+
+      openModal(`
+        <div class="modal-box compact">
+          <div class="modal-header">
+            <h3>Konfirmasi Simpan ke Draft</h3>
+            <button class="modal-close" id="c-close">&times;</button>
+          </div>
+          <div class="modal-body">
+            <p style="font-weight:500;">Simpan pengajuan <strong>${esc(aksiLabel)}</strong> untuk ${targets.length} wilayah ke Draft?</p>
+            <div class="alert-box blue">
+              Data belum langsung mengubah transaksi Area Pengawasan. Pengajuan akan masuk ke <strong>Tab Draft</strong> terlebih dahulu sebelum di-publish.
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn-outline" id="c-cancel">Batal</button>
+            <button class="btn-primary" id="c-ok">Ya, Simpan ke Draft</button>
+          </div>
+        </div>
+      `, 2);
+
+      $("#c-close", $("#modal-layer-2")).onclick = () => closeModal(2);
+      $("#c-cancel", $("#modal-layer-2")).onclick = () => closeModal(2);
+      $("#c-ok", $("#modal-layer-2")).onclick = () => {
+        if (editDraftId) {
+          const d = state.drafts.area.find(x => x.id === editDraftId);
+          if (d) {
+            d.upt = uptVal; d.satwas = satwasVal; d.wilker = wilkerVal; d.updatedAt = nowLabel();
+          }
+        } else {
+          const entry = {
+            id: "dr-a-" + Date.now(),
+            areaIds: targetIds,
+            provinsi: targets.length > 1 ? `${targets[0].provinsi} (+${targets.length - 1})` : targets[0].provinsi,
+            kota: targets.length > 1 ? `${targets.map(t => t.kota).join(", ")}` : targets[0].kota,
+            upt: uptVal,
+            satwas: satwasVal,
+            wilker: wilkerVal,
+            jenisAksi: aksiLabel,
+            badgeClass: isGanti ? "perubahan" : "penambahan",
+            updatedAt: nowLabel(),
+            payload: { action: "ASSIGN", aktif: true }
+          };
+          state.drafts.area.unshift(entry);
+          state.areaDraftSelectedIds.add(entry.id);
+        }
+        state.areaSelectedIds.clear();
+        state.areaTab = "draft";
+        closeAllModals();
+        render();
+        showToast(`Pengajuan "${aksiLabel}" berhasil masuk ke Tab Draft.`, "success");
+      };
+    };
+  }
+
+  function openConfirmPublishAreaModal(draftIds) {
+    openModal(`
+      <div class="modal-box compact">
+        <div class="modal-header">
+          <h3>Konfirmasi Publish Draft Area Pengawasan</h3>
+          <button class="modal-close" id="c-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-weight:500;">Anda akan mem-publish <strong>${draftIds.length} data draft Area Pengawasan</strong> ke data transaksi aktif?</p>
+          <div class="alert-box blue">
+            Penandaan UPT / Satwas / Wilker akan langsung berlaku di seluruh menu dan modul terkait.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-outline" id="c-cancel">Batal</button>
+          <button class="btn-primary" id="c-ok">Ya, Publish Sekarang</button>
+        </div>
+      </div>
+    `, 2);
+    $("#c-close", $("#modal-layer-2")).onclick = () => closeModal(2);
+    $("#c-cancel", $("#modal-layer-2")).onclick = () => closeModal(2);
+    $("#c-ok", $("#modal-layer-2")).onclick = () => {
+      const toApply = state.drafts.area.filter(d => draftIds.includes(d.id));
+      toApply.forEach(d => {
+        (d.areaIds || []).forEach(aid => {
+          const rec = state.areaPengawasan.find(a => a.id === aid);
+          if (rec) {
+            rec.upt = d.upt;
+            rec.satwas = d.satwas;
+            rec.wilker = d.wilker;
+            rec.aktif = d.payload?.action === "RESET" ? false : true;
+          }
+        });
       });
-      state.areaSelectedIds.clear();
-      closeModal(1);
+      state.drafts.area = state.drafts.area.filter(d => !draftIds.includes(d.id));
+      draftIds.forEach(id => state.areaDraftSelectedIds.delete(id));
+      state.areaTab = "data";
+      closeModal(2);
       render();
-      showToast(`${targets.length} Area Pengawasan berhasil diperbarui.`, "success");
+      showToast(`${toApply.length} draft Area Pengawasan berhasil di-publish ke data transaksi.`, "success");
     };
   }
 
