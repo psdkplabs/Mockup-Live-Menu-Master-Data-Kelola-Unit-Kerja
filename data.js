@@ -171,5 +171,97 @@ window.PSDKP_DATA = {
         berkasKey: null
       }
     ]
-  }
+  },
+
+  dokumenList: [
+    {
+      id: "dok-1",
+      nomor: "Permen KP Nomor 19 Tahun 2026",
+      perihal: "Organisasi dan Tata Kerja Unit Pelaksana Teknis Pangkalan Pengawasan Sumber Daya Kelautan dan Perikanan",
+      tanggalTerbit: "11-11-2026",
+      jenis: "Peraturan Menteri",
+      penerbit: "Menteri Kelautan dan Perikanan",
+      status: "Aktif",
+      berkasKey: "permen-19-2026"
+    },
+    {
+      id: "dok-2",
+      nomor: "Permen KP Nomor 18 Tahun 2026",
+      perihal: "Kriteria Klasifikasi Unit Pelaksana Teknis Pangkalan Pengawasan Sumber Daya Kelautan dan Perikanan",
+      tanggalTerbit: "11-11-2026",
+      jenis: "Peraturan Menteri",
+      penerbit: "Menteri Kelautan dan Perikanan",
+      status: "Aktif",
+      berkasKey: "permen-19-2026"
+    },
+    {
+      id: "dok-3",
+      nomor: "Kepmen KP Nomor 42/KEPMEN-KP/2026",
+      perihal: "Penetapan Wilayah Kerja dan Satuan Pengawasan Lingkup Ditjen PSDKP Tahun 2026",
+      tanggalTerbit: "20-11-2026",
+      jenis: "Keputusan Menteri",
+      penerbit: "Direktur Jenderal PSDKP",
+      status: "Aktif",
+      berkasKey: "permen-19-2026"
+    },
+    {
+      id: "dok-4",
+      nomor: "Permen KP Nomor 69/PERMEN-KP/2020",
+      perihal: "Organisasi dan Tata Kerja Unit Pelaksana Teknis PSDKP (Dicabut oleh Permen KP Nomor 19 Tahun 2026)",
+      tanggalTerbit: "15-12-2020",
+      jenis: "Peraturan Menteri",
+      penerbit: "Menteri Kelautan dan Perikanan",
+      status: "Tidak Aktif",
+      berkasKey: "permen-69-2020"
+    }
+  ],
+
+  kelasUnitList: [
+    { id: "ku-1", kategori: "UPT", jenisUnit: "Pangkalan", kelasUnit: "Pangkalan PSDKP Kelas I", dokId: "dok-1", status: "Aktif", uptDetailKey: "kelas1" },
+    { id: "ku-2", kategori: "UPT", jenisUnit: "Pangkalan", kelasUnit: "Pangkalan PSDKP Kelas II", dokId: "dok-1", status: "Aktif", uptDetailKey: "kelas2" },
+    { id: "ku-3", kategori: "UPT", jenisUnit: "Pangkalan", kelasUnit: "Pangkalan PSDKP Kelas III", dokId: "dok-1", status: "Aktif", uptDetailKey: "kelas3" },
+    { id: "ku-4", kategori: "UPT", jenisUnit: "Satuan Pengawasan (Satwas)", kelasUnit: "Satuan Pengawasan", dokId: "dok-3", status: "Aktif", uptDetailKey: null },
+    { id: "ku-5", kategori: "UPT", jenisUnit: "Wilayah Kerja (Wilker)", kelasUnit: "Wilayah Kerja", dokId: "dok-3", status: "Aktif", uptDetailKey: null }
+  ],
+
+  kelasUnitDetail: {
+    kelas1: {
+      title: "Daftar Pangkalan PSDKP Kelas I",
+      items: [
+        { nama: "Pangkalan PSDKP Kelas I Jakarta", satwasCount: 7, satwasList: ["Satuan Pengawasan Pandeglang", "Satuan Pengawasan Indramayu", "Satuan Pengawasan Serang", "Satuan Pengawasan Cirebon", "Satuan Pengawasan Tegal", "Satuan Pengawasan Sukabumi", "Satuan Pengawasan Pangandaran"] },
+        { nama: "Pangkalan PSDKP Kelas I Bitung", satwasCount: 4, satwasList: ["Satuan Pengawasan Manado", "Satuan Pengawasan Gorontalo", "Satuan Pengawasan Palu", "Satuan Pengawasan Mamuju"] }
+      ]
+    },
+    kelas2: {
+      title: "Daftar Pangkalan PSDKP Kelas II",
+      items: [
+        { nama: "Pangkalan PSDKP Kelas II Aceh", satwasCount: 4, satwasList: ["Satuan Pengawasan Aceh Barat", "Satuan Pengawasan Aceh Selatan", "Satuan Pengawasan Langsa", "Satuan Pengawasan Sibolga"] },
+        { nama: "Pangkalan PSDKP Kelas II Medan", satwasCount: 2, satwasList: ["Satuan Pengawasan Asahan", "Satuan Pengawasan Dumai"] },
+        { nama: "Pangkalan PSDKP Kelas II Batam", satwasCount: 3, satwasList: ["Satuan Pengawasan Tanjung Pinang", "Satuan Pengawasan Karimun", "Satuan Pengawasan Lingga"] },
+        { nama: "Pangkalan PSDKP Kelas II Cilacap", satwasCount: 3, satwasList: ["Satuan Pengawasan Kebumen", "Satuan Pengawasan Pacitan", "Satuan Pengawasan Yogyakarta"] },
+        { nama: "Pangkalan PSDKP Kelas II Bali", satwasCount: 3, satwasList: ["Satuan Pengawasan Jembrana", "Satuan Pengawasan Lombok Timur", "Satuan Pengawasan Sumbawa"] }
+      ]
+    },
+    kelas3: {
+      title: "Daftar Pangkalan PSDKP Kelas III",
+      items: [
+        { nama: "Pangkalan PSDKP Kelas III Padang", satwasCount: 2, satwasList: ["Satuan Pengawasan Bengkulu", "Satuan Pengawasan Mentawai"] },
+        { nama: "Pangkalan PSDKP Kelas III Natuna", satwasCount: 1, satwasList: ["Satuan Pengawasan Anambas"] },
+        { nama: "Pangkalan PSDKP Kelas III Merauke", satwasCount: 2, satwasList: ["Satuan Pengawasan Asmat", "Satuan Pengawasan Timika"] }
+      ]
+    }
+  },
+
+  areaPengawasan: [
+    { id: "ap-1", provinsi: "Jawa Barat", kota: "Kota Cirebon", upt: "-", satwas: "-", wilker: "-", aktif: false },
+    { id: "ap-2", provinsi: "Jawa Barat", kota: "Kabupaten Indramayu", upt: "-", satwas: "-", wilker: "-", aktif: false },
+    { id: "ap-3", provinsi: "Jawa Barat", kota: "Kabupaten Garut", upt: "-", satwas: "-", wilker: "-", aktif: false },
+    { id: "ap-4", provinsi: "Jawa Tengah", kota: "Kota Tegal", upt: "Pangkalan PSDKP Kelas I Jakarta", satwas: "Satuan Pengawasan SDKP Tegal", wilker: "-", aktif: true },
+    { id: "ap-5", provinsi: "Jawa Tengah", kota: "Kota Semarang", upt: "-", satwas: "-", wilker: "-", aktif: false },
+    { id: "ap-6", provinsi: "Jawa Tengah", kota: "Kabupaten Kendal", upt: "-", satwas: "-", wilker: "-", aktif: false },
+    { id: "ap-7", provinsi: "Banten", kota: "Kota Cilegon", upt: "-", satwas: "-", wilker: "-", aktif: false },
+    { id: "ap-8", provinsi: "Banten", kota: "Kabupaten Pandeglang", upt: "Pangkalan PSDKP Kelas I Jakarta", satwas: "Satuan Pengawasan SDKP Pandeglang", wilker: "Wilker Labuan", aktif: true },
+    { id: "ap-9", provinsi: "DKI Jakarta", kota: "Kota Jakarta Utara", upt: "Pangkalan PSDKP Kelas I Jakarta", satwas: "-", wilker: "-", aktif: true },
+    { id: "ap-10", provinsi: "Jawa Timur", kota: "Kabupaten Pacitan", upt: "Pangkalan PSDKP Kelas II Cilacap", satwas: "Satuan Pengawasan SDKP Kebumen", wilker: "Wilker Pacitan", aktif: true }
+  ]
 };

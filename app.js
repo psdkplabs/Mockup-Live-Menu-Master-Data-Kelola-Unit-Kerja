@@ -6,6 +6,9 @@
     mainTab: "unit",    // 'unit' | 'subunit' | 'draft'
     subUnitTab: "satwas", // 'satwas' | 'wilker'
     draftSubTab: "unit",  // 'unit' | 'satwas' | 'wilker'
+    dokTab: "dokumen",    // 'dokumen' | 'kelas'
+    areaProvFilter: "all",
+    areaSelectedIds: new Set(),
     search: "",
     statusFilter: "all", // 'all' | 'active' | 'inactive'
     pageSize: 10,
@@ -19,6 +22,10 @@
     wilker: JSON.parse(JSON.stringify(window.PSDKP_DATA.wilker)),
     drafts: JSON.parse(JSON.stringify(window.PSDKP_DATA.drafts)),
     riwayatJakarta: JSON.parse(JSON.stringify(window.PSDKP_DATA.riwayatJakarta)),
+    dokumenList: JSON.parse(JSON.stringify(window.PSDKP_DATA.dokumenList)),
+    kelasUnitList: JSON.parse(JSON.stringify(window.PSDKP_DATA.kelasUnitList)),
+    kelasUnitDetail: window.PSDKP_DATA.kelasUnitDetail,
+    areaPengawasan: JSON.parse(JSON.stringify(window.PSDKP_DATA.areaPengawasan)),
     berkasCatalog: window.PSDKP_DATA.berkasCatalog,
   };
 
@@ -165,10 +172,12 @@
     const main = $("#app-main");
     if (state.submenu === "dok") {
       main.innerHTML = renderDokUnitKerja();
+      bindDokEvents();
       return;
     }
     if (state.submenu === "area") {
       main.innerHTML = renderAreaPengawasan();
+      bindAreaEvents();
       return;
     }
 
@@ -197,6 +206,7 @@
         <div class="sub-tabs">
           <button class="subtab-btn ${state.subUnitTab === "satwas" ? "active" : ""}" data-subunit-tab="satwas">Satwas</button>
           <button class="subtab-btn ${state.subUnitTab === "wilker" ? "active" : ""}" data-subunit-tab="wilker">Wilker</button>
+          <button class="subtab-btn" id="btn-timja-info" title="Baseline Timja">Timja</button>
         </div>
       ` : ""}
 
@@ -630,6 +640,10 @@
         render();
       };
     });
+    const timjaBtn = $("#btn-timja-info");
+    if (timjaBtn) {
+      timjaBtn.onclick = () => showToast("Sub-tab Timja tidak mengalami perubahan pada update 05/12/2026.", "info", 2800);
+    }
 
     $$("[data-draft-tab]").forEach(btn => {
       btn.onclick = () => {
@@ -1894,58 +1908,705 @@
     $("#b-tutup", $("#modal-layer-2")).onclick = () => closeModal(2);
   }
 
-  // ======================== SIDEBAR SUBMENUS (DOK & AREA PENGAWASAN) ========================
+  // ======================== SIDEBAR SUBMENU 1: DOK UNIT KERJA (FULL FIGMA PARITY 06A & 06B) ========================
   function renderDokUnitKerja() {
+    const q = state.search.trim().toLowerCase();
+    const isDok = state.dokTab === "dokumen";
+    const rowsDok = state.dokumenList.filter(d => !q || Object.values(d).some(v => typeof v === "string" && v.toLowerCase().includes(q)));
+    const rowsKelas = state.kelasUnitList.filter(k => !q || Object.values(k).some(v => typeof v === "string" && v.toLowerCase().includes(q)));
+
     return `
-      <div class="breadcrumb"><span>Dashboard</span><span>&rsaquo;</span><span>Master Data</span><span>&rsaquo;</span><span class="current">Dok Unit Kerja</span></div>
-      <div class="action-strip">
-        <div class="info-banner neutral">Submenu <strong>Dok Unit Kerja</strong> (Baseline Fix &mdash; selaras navigasi dengan update Unit Kerja 05/12/2026).</div>
+      <div class="breadcrumb">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Dashboard</span><span>&rsaquo;</span>
+        <span>Master Data</span><span>&rsaquo;</span>
+        <span class="current">Dok Unit Kerja</span>
       </div>
-      <div class="table-card">
-        <table class="data-table">
-          <thead><tr><th>Nomor Dokumen</th><th>Perihal</th><th>Tanggal Penetapan</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><strong>Permen KP Nomor 19 Tahun 2026</strong></td>
-              <td>Organisasi dan Tata Kerja UPT Pangkalan PSDKP</td>
-              <td>11 November 2026</td>
-              <td><span class="badge aktif">Berlaku</span></td>
-            </tr>
-            <tr>
-              <td><strong>Permen KP Nomor 18 Tahun 2026</strong></td>
-              <td>Kriteria Klasifikasi UPT Pangkalan PSDKP</td>
-              <td>11 November 2026</td>
-              <td><span class="badge aktif">Berlaku</span></td>
-            </tr>
-            <tr class="row-inactive">
-              <td>Permen KP Nomor 69/PERMEN-KP/2020</td>
-              <td>Organisasi dan Tata Kerja UPT PSDKP (Dicabut oleh Permen KP 19/2026)</td>
-              <td>15 Desember 2020</td>
-              <td><span class="badge tidak-aktif">Dicabut</span></td>
-            </tr>
-          </tbody>
-        </table>
+
+      <div class="main-tabs">
+        <button class="tab-btn ${isDok ? "active" : ""}" data-dok-tab="dokumen">Dokumen</button>
+        <button class="tab-btn ${!isDok ? "active" : ""}" data-dok-tab="kelas">Kelas Unit</button>
+      </div>
+
+      <div class="action-strip">
+        <div></div>
+        <button class="btn-primary" id="btn-dok-add">Tambah Data</button>
+      </div>
+
+      <div class="table-section">
+        <div class="table-toolbar">
+          <div class="table-toolbar-left"></div>
+          <div class="table-toolbar-right">
+            <div class="search-box">
+              <span class="search-icon">${ICONS.search}</span>
+              <input type="text" id="dok-search" placeholder="Cari disini..." value="${esc(state.search)}" />
+            </div>
+            <button class="icon-outline-btn" title="Atur Kolom">${ICONS.cols}</button>
+            <button class="icon-outline-btn" title="Filter">${ICONS.filter}</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          ${isDok ? `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="min-width:410px;">Detail Dokumen</th>
+                  <th>Jenis Dokumen</th>
+                  <th>Penerbit Dokumen</th>
+                  <th>Status</th>
+                  <th style="width:128px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsDok.map(d => `
+                  <tr class="${d.status === "Aktif" ? "" : "row-inactive"}">
+                    <td style="white-space:normal;line-height:1.55;">
+                      <div><strong>Nomor :</strong> ${esc(d.nomor)}</div>
+                      <div><strong>Perihal :</strong> ${esc(d.perihal)}</div>
+                      <div style="color:#64748B;"><strong>Tanggal Terbit :</strong> ${esc(d.tanggalTerbit)}</div>
+                    </td>
+                    <td>${esc(d.jenis)}</td>
+                    <td>${esc(d.penerbit)}</td>
+                    <td><span class="badge ${d.status === "Aktif" ? "aktif" : "tidak-aktif"}">${esc(d.status)}</span></td>
+                    <td>
+                      <div class="row-actions">
+                        <button class="act-btn riwayat" data-dok-berkas="${esc(d.berkasKey || "permen-19-2026")}" title="Lihat Berkas">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                        <button class="act-btn edit" data-dok-edit="${d.id}" title="Edit Dokumen">${ICONS.edit}</button>
+                        <button class="act-btn ${d.status === "Aktif" ? "off" : "on"}" data-dok-toggle="${d.id}" title="Ubah Status Dokumen">${ICONS.power}</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          ` : `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kategori Unit</th>
+                  <th>Jenis Unit</th>
+                  <th>Kelas Unit</th>
+                  <th style="min-width:340px;">Nomor Dokumen</th>
+                  <th>Status</th>
+                  <th style="width:110px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsKelas.map(k => {
+                  const dok = state.dokumenList.find(d => d.id === k.dokId) || state.dokumenList[0];
+                  return `
+                    <tr>
+                      <td>${esc(k.kategori)}</td>
+                      <td>${esc(k.jenisUnit)}</td>
+                      <td>
+                        ${k.uptDetailKey ? `
+                          <button class="rel-subtext link" style="font-size:12.5px;" data-kelas-detail="${k.uptDetailKey}" title="Klik untuk melihat daftar UPT &amp; Satwas">${esc(k.kelasUnit)}</button>
+                        ` : `<span>${esc(k.kelasUnit)}</span>`}
+                      </td>
+                      <td style="white-space:normal;line-height:1.5;">
+                        <div><strong>Nomor :</strong> ${esc(dok.nomor)}</div>
+                        <div style="color:#64748B;"><strong>Tanggal Terbit :</strong> ${esc(dok.tanggalTerbit)}</div>
+                      </td>
+                      <td><span class="badge ${k.status === "Aktif" ? "aktif" : "tidak-aktif"}">${esc(k.status)}</span></td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="act-btn edit" data-kelas-edit="${k.id}" title="Edit Kelas Unit">${ICONS.edit}</button>
+                          <button class="act-btn hapus" data-kelas-del="${k.id}" title="Hapus Kelas Unit">${ICONS.trash}</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          `}
+        </div>
+
+        <div class="table-footer">
+          <div class="pager-left">
+            <span>Baris</span>
+            <select><option>10</option></select>
+            <span>1&ndash;${isDok ? rowsDok.length : rowsKelas.length} dari ${isDok ? rowsDok.length : rowsKelas.length}</span>
+          </div>
+          <div class="pager-right">
+            <button class="page-num" disabled>&lsaquo;</button>
+            <button class="page-num active">1</button>
+            <button class="page-num" disabled>&rsaquo;</button>
+          </div>
+        </div>
       </div>
     `;
   }
 
-  function renderAreaPengawasan() {
-    return `
-      <div class="breadcrumb"><span>Dashboard</span><span>&rsaquo;</span><span>Master Data</span><span>&rsaquo;</span><span class="current">Area Pengawasan</span></div>
-      <div class="action-strip">
-        <div class="info-banner neutral">Submenu <strong>Area Pengawasan</strong> (Baseline Fix &mdash; menjadi referensi pola ceklis multi-select pada Perubahan Unit Kerja).</div>
+  function bindDokEvents() {
+    $$("[data-dok-tab]").forEach(btn => {
+      btn.onclick = () => {
+        state.dokTab = btn.dataset.dokTab;
+        state.search = "";
+        render();
+      };
+    });
+    const s = $("#dok-search");
+    if (s) {
+      s.oninput = (e) => {
+        state.search = e.target.value;
+        render();
+        const fresh = $("#dok-search");
+        if (fresh) { fresh.focus(); fresh.setSelectionRange(fresh.value.length, fresh.value.length); }
+      };
+    }
+    const addBtn = $("#btn-dok-add");
+    if (addBtn) {
+      addBtn.onclick = () => {
+        if (state.dokTab === "dokumen") openAddDokumenModal();
+        else openAddKelasUnitModal();
+      };
+    }
+    $$("[data-dok-berkas]").forEach(b => { b.onclick = () => openBerkasPreviewModal(b.dataset.dokBerkas); });
+    $$("[data-dok-edit]").forEach(b => { b.onclick = () => openAddDokumenModal(b.dataset.dokEdit); });
+    $$("[data-dok-toggle]").forEach(b => {
+      b.onclick = () => {
+        const d = state.dokumenList.find(x => x.id === b.dataset.dokToggle);
+        if (d) {
+          d.status = d.status === "Aktif" ? "Tidak Aktif" : "Aktif";
+          render();
+          showToast(`Status dokumen "${d.nomor}" diubah menjadi ${d.status}.`, "success");
+        }
+      };
+    });
+    $$("[data-kelas-detail]").forEach(b => { b.onclick = () => openKelasUnitDetailPopup(b.dataset.kelasDetail); });
+    $$("[data-kelas-edit]").forEach(b => { b.onclick = () => openAddKelasUnitModal(); });
+    $$("[data-kelas-del]").forEach(b => {
+      b.onclick = () => {
+        state.kelasUnitList = state.kelasUnitList.filter(k => k.id !== b.dataset.kelasDel);
+        render();
+        showToast("Data Kelas Unit berhasil dihapus.", "success");
+      };
+    });
+  }
+
+  function openAddDokumenModal(editId = null) {
+    const rec = editId ? state.dokumenList.find(d => d.id === editId) : null;
+    openModal(`
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>${rec ? "Edit Data Dokumen" : "Tambah Data Dokumen"}</h3>
+          <button class="modal-close" id="m-close">&times;</button>
+        </div>
+        <form class="modal-body" id="form-dok">
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Jenis Dokumen <span class="req">*</span></label>
+              <select name="jenis">
+                <option value="Peraturan Menteri" ${rec?.jenis === "Peraturan Menteri" ? "selected" : ""}>Peraturan Menteri</option>
+                <option value="Keputusan Menteri" ${rec?.jenis === "Keputusan Menteri" ? "selected" : ""}>Keputusan Menteri</option>
+                <option value="Keputusan Dirjen" ${rec?.jenis === "Keputusan Dirjen" ? "selected" : ""}>Keputusan Dirjen</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nomor Dokumen <span class="req">*</span></label>
+              <input name="nomor" value="${esc(rec?.nomor || "")}" placeholder="Contoh: Permen KP Nomor 19 Tahun 2026" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Penerbit <span class="req">*</span></label>
+              <select name="penerbit">
+                <option value="Menteri Kelautan dan Perikanan" ${rec?.penerbit?.includes("Menteri") ? "selected" : ""}>Menteri Kelautan dan Perikanan</option>
+                <option value="Direktur Jenderal PSDKP" ${rec?.penerbit?.includes("Direktur") ? "selected" : ""}>Direktur Jenderal PSDKP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tanggal Terbit <span class="req">*</span></label>
+              <input name="tanggalTerbit" value="${esc(rec?.tanggalTerbit || "11-11-2026")}" placeholder="DD-MM-YYYY" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Perihal <span class="req">*</span></label>
+            <textarea name="perihal" placeholder="Masukkan perihal dokumen...">${esc(rec?.perihal || "")}</textarea>
+          </div>
+          <div class="field">
+            <label>Status Dokumen <span class="req">*</span></label>
+            <select name="status">
+              <option value="Aktif" ${rec?.status !== "Tidak Aktif" ? "selected" : ""}>Aktif</option>
+              <option value="Tidak Aktif" ${rec?.status === "Tidak Aktif" ? "selected" : ""}>Tidak Aktif</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pilih Dokumen</label>
+            <div class="upload-box">Unggah file disini... (PDF, maks. 10MB)</div>
+          </div>
+        </form>
+        <div class="modal-footer">
+          <button class="btn-outline" id="m-cancel">Batal</button>
+          <button class="btn-primary" id="m-submit">Simpan</button>
+        </div>
       </div>
-      <div class="table-card">
-        <table class="data-table">
-          <thead><tr><th>Provinsi</th><th>Kabupaten / Kota</th><th>Unit Kerja Pengawas</th><th>Satwas</th></tr></thead>
-          <tbody>
-            <tr><td>DKI JAKARTA</td><td>Kota Jakarta Utara</td><td>Pangkalan PSDKP Kelas I Jakarta</td><td>-</td></tr>
-            <tr><td>BANTEN</td><td>Kab. Pandeglang</td><td>Pangkalan PSDKP Kelas I Jakarta</td><td>Satuan Pengawasan SDKP Pandeglang</td></tr>
-            <tr><td>JAWA TENGAH</td><td>Kota Tegal</td><td>Pangkalan PSDKP Kelas I Jakarta</td><td>Satuan Pengawasan SDKP Tegal</td></tr>
-          </tbody>
-        </table>
+    `, 1);
+    $("#m-close").onclick = () => closeModal(1);
+    $("#m-cancel").onclick = () => closeModal(1);
+    $("#m-submit").onclick = () => {
+      const fd = new FormData($("#form-dok"));
+      if (rec) {
+        rec.jenis = fd.get("jenis");
+        rec.nomor = fd.get("nomor") || rec.nomor;
+        rec.penerbit = fd.get("penerbit");
+        rec.tanggalTerbit = fd.get("tanggalTerbit");
+        rec.perihal = fd.get("perihal") || rec.perihal;
+        rec.status = fd.get("status");
+      } else {
+        state.dokumenList.unshift({
+          id: "dok-" + Date.now(),
+          jenis: fd.get("jenis"),
+          nomor: (fd.get("nomor") || "").trim() || "Permen KP Baru Tahun 2026",
+          penerbit: fd.get("penerbit"),
+          tanggalTerbit: fd.get("tanggalTerbit") || "07-12-2026",
+          perihal: (fd.get("perihal") || "").trim() || "Penetapan Nomenklatur Unit Kerja PSDKP",
+          status: fd.get("status"),
+          berkasKey: "permen-19-2026"
+        });
+      }
+      closeModal(1);
+      render();
+      showToast("Data dokumen berhasil disimpan.", "success");
+    };
+  }
+
+  function openAddKelasUnitModal(selectedDokId = "") {
+    const selDok = selectedDokId ? state.dokumenList.find(d => d.id === selectedDokId) : null;
+    openModal(`
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>Tambah Data Kelas Unit</h3>
+          <button class="modal-close" id="m-close">&times;</button>
+        </div>
+        <form class="modal-body" id="form-kelas">
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Kategori Unit <span class="req">*</span></label>
+              <select name="kategori" id="ku-kat">
+                <option value="UPT">UPT</option>
+                <option value="Pusat">Pusat</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Jenis Unit <span class="req">*</span></label>
+              <select name="jenisUnit" id="ku-jenis">
+                <option value="Pangkalan">Pangkalan</option>
+                <option value="Satuan Pengawasan (Satwas)">Satuan Pengawasan (Satwas)</option>
+                <option value="Wilayah Kerja (Wilker)">Wilayah Kerja (Wilker)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>Input Kelas Unit <span class="req">*</span></label>
+              <input name="kelasUnit" placeholder="Input Free Text (mis. Pangkalan PSDKP Kelas I)" />
+            </div>
+            <div class="field">
+              <label>Status <span class="req">*</span></label>
+              <select name="status">
+                <option value="Aktif">Aktif</option>
+                <option value="Tidak Aktif">Tidak Aktif</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Dokumen Terkait <span class="req">*</span></label>
+            <select name="dokId" id="ku-dok-select">
+              <option value="">Cari Dokumen Terkait...</option>
+              ${state.dokumenList.map(d => `<option value="${d.id}" ${d.id === selectedDokId ? "selected" : ""}>${esc(d.nomor)}</option>`).join("")}
+            </select>
+          </div>
+          ${selDok ? `
+            <div class="chips-box" style="background:#F8FAFC;">
+              <div class="form-grid-2">
+                <div><div style="font-size:11px;color:#64748B;">Tanggal Dokumen</div><strong>${esc(selDok.tanggalTerbit)}</strong></div>
+                <div><div style="font-size:11px;color:#64748B;">Nomor Dokumen</div><strong>${esc(selDok.nomor)}</strong></div>
+              </div>
+              <div style="margin-top:6px;">
+                <div style="font-size:11px;color:#64748B;">Perihal</div>
+                <div style="font-size:12px;">${esc(selDok.perihal)}</div>
+              </div>
+              <button type="button" class="link-berkas" id="ku-lihat-berkas">Lihat Berkas</button>
+            </div>
+          ` : ""}
+        </form>
+        <div class="modal-footer">
+          <button class="btn-outline" id="m-cancel">Batal</button>
+          <button class="btn-primary" id="m-submit">Simpan</button>
+        </div>
+      </div>
+    `, 1);
+    $("#m-close").onclick = () => closeModal(1);
+    $("#m-cancel").onclick = () => closeModal(1);
+    $("#ku-dok-select").onchange = (e) => openAddKelasUnitModal(e.target.value);
+    const lb = $("#ku-lihat-berkas");
+    if (lb) lb.onclick = () => openBerkasPreviewModal(selDok?.berkasKey || "permen-19-2026");
+    $("#m-submit").onclick = () => {
+      const fd = new FormData($("#form-kelas"));
+      state.kelasUnitList.unshift({
+        id: "ku-" + Date.now(),
+        kategori: fd.get("kategori"),
+        jenisUnit: fd.get("jenisUnit"),
+        kelasUnit: (fd.get("kelasUnit") || "").trim() || "Pangkalan PSDKP Kelas Baru",
+        dokId: fd.get("dokId") || "dok-1",
+        status: fd.get("status"),
+        uptDetailKey: null
+      });
+      closeModal(1);
+      render();
+      showToast("Data Kelas Unit berhasil ditambahkan.", "success");
+    };
+  }
+
+  function openKelasUnitDetailPopup(detailKey) {
+    const data = state.kelasUnitDetail[detailKey];
+    if (!data) return;
+    openModal(`
+      <div class="modal-box compact">
+        <div class="modal-header">
+          <h3>${esc(data.title)} <span class="badge tag-blue">${data.items.length} UPT</span></h3>
+          <button class="modal-close" id="m-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="chips-box">
+            ${data.items.map((u, idx) => `
+              <div class="chip-item">
+                <strong>${esc(u.nama)}</strong>
+                <button class="badge tag-blue" style="cursor:pointer;" data-open-satwas-list="${detailKey}:${idx}">${u.satwasCount} Satwas &nearr;</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-outline" id="m-tutup">Tutup</button>
+        </div>
+      </div>
+    `, 1);
+    $("#m-close").onclick = () => closeModal(1);
+    $("#m-tutup").onclick = () => closeModal(1);
+    $$("[data-open-satwas-list]").forEach(btn => {
+      btn.onclick = () => {
+        const [k, idx] = btn.dataset.openSatwasList.split(":");
+        const upt = state.kelasUnitDetail[k].items[Number(idx)];
+        openModal(`
+          <div class="modal-box compact">
+            <div class="modal-header">
+              <h3>Daftar Satwas &mdash; ${esc(upt.nama)} <span class="badge tag-blue">${upt.satwasList.length} Satwas</span></h3>
+              <button class="modal-close" id="s-close">&times;</button>
+            </div>
+            <div class="modal-body">
+              <div class="chips-box">
+                ${upt.satwasList.map((sn, i) => `<div class="chip-item"><span>${i + 1}. ${esc(sn)}</span><span class="badge aktif">Aktif</span></div>`).join("")}
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn-outline" id="s-tutup">Tutup</button>
+            </div>
+          </div>
+        `, 2);
+        $("#s-close", $("#modal-layer-2")).onclick = () => closeModal(2);
+        $("#s-tutup", $("#modal-layer-2")).onclick = () => closeModal(2);
+      };
+    });
+  }
+
+  // ======================== SIDEBAR SUBMENU 3: AREA PENGAWASAN (FULL FIGMA PARITY 06C, 06D, 06E) ========================
+  function renderAreaPengawasan() {
+    const q = state.search.trim().toLowerCase();
+    const provs = [...new Set(state.areaPengawasan.map(a => a.provinsi))];
+    const rows = state.areaPengawasan.filter(a => {
+      if (state.areaProvFilter !== "all" && a.provinsi !== state.areaProvFilter) return false;
+      if (!q) return true;
+      return Object.values(a).some(v => typeof v === "string" && v.toLowerCase().includes(q));
+    });
+    const allChecked = rows.length > 0 && rows.every(r => state.areaSelectedIds.has(r.id));
+    const hasSel = state.areaSelectedIds.size > 0;
+
+    return `
+      <div class="breadcrumb">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Dashboard</span><span>&rsaquo;</span>
+        <span>Master Data</span><span>&rsaquo;</span>
+        <span class="current">Area Pengawasan</span>
+      </div>
+
+      <div class="action-strip">
+        ${hasSel ? `
+          <div class="selection-pill">
+            <span>${state.areaSelectedIds.size} area pengawasan terceklis</span>
+            <button class="selection-clear" id="btn-area-clear">Reset Ceklis</button>
+          </div>
+        ` : `<div></div>`}
+        <div class="dropdown-anchor">
+          <button class="btn-primary" id="btn-area-aksi" ${!hasSel ? `disabled title="Ceklis minimal 1 area pengawasan terlebih dahulu"` : ""}>Aksi</button>
+          <div class="dropdown-menu" id="area-aksi-dd">
+            <button class="dropdown-item" data-area-aksi="tandai">Tandai Area Pengawasan</button>
+            <button class="dropdown-item" data-area-aksi="ganti">Ganti Area Pengawasan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-section">
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            ${state.areaProvFilter !== "all" ? `
+              <span class="selection-pill">
+                Provinsi: ${esc(state.areaProvFilter)}
+                <button class="selection-clear" id="btn-area-reset-prov">&times; Hapus Filter</button>
+              </span>
+            ` : ""}
+          </div>
+          <div class="table-toolbar-right">
+            <div class="search-box">
+              <span class="search-icon">${ICONS.search}</span>
+              <input type="text" id="area-search" placeholder="Cari disini..." value="${esc(state.search)}" />
+            </div>
+            <button class="icon-outline-btn" title="Atur Kolom">${ICONS.cols}</button>
+            <button class="icon-outline-btn ${state.areaProvFilter !== "all" ? "active" : ""}" id="btn-area-filter" title="Filter Provinsi">${ICONS.filter}</button>
+            <div class="filter-popover" id="area-filter-pop">
+              <label>Filter Provinsi Area Pengawasan</label>
+              <select id="area-prov-select">
+                <option value="all" ${state.areaProvFilter === "all" ? "selected" : ""}>Semua Provinsi (${state.areaPengawasan.length})</option>
+                ${provs.map(p => `<option value="${esc(p)}" ${state.areaProvFilter === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" class="cb-input" id="cb-area-all" ${allChecked ? "checked" : ""} /></th>
+                <th style="min-width:250px;">Area Pengawasan</th>
+                <th style="min-width:340px;">Unit Pengawasan</th>
+                <th>Status</th>
+                <th style="width:110px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(a => `
+                <tr class="${a.aktif ? "" : "row-inactive"}">
+                  <td class="col-check"><input type="checkbox" class="cb-input cb-area-row" data-id="${a.id}" ${state.areaSelectedIds.has(a.id) ? "checked" : ""} /></td>
+                  <td style="white-space:normal;line-height:1.5;">
+                    <div><strong>Provinsi :</strong> ${esc(a.provinsi)}</div>
+                    <div><strong>Kota/Kab :</strong> ${esc(a.kota)}</div>
+                  </td>
+                  <td style="white-space:normal;line-height:1.5;">
+                    <div><strong>UPT :</strong> ${esc(a.upt)}</div>
+                    <div><strong>Satwas :</strong> ${esc(a.satwas)}</div>
+                    <div><strong>Wilker :</strong> ${esc(a.wilker)}</div>
+                  </td>
+                  <td><span class="badge ${a.aktif ? "aktif" : "tidak-aktif"}">${a.aktif ? "Aktif" : "Tidak Aktif"}</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="act-btn edit" data-area-edit-one="${a.id}" title="Tandai / Ganti Area Ini">${ICONS.edit}</button>
+                      <button class="act-btn hapus" data-area-reset-one="${a.id}" title="Kosongkan Penandaan">${ICONS.trash}</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <div class="pager-left">
+            <span>Baris</span>
+            <select><option>10</option></select>
+            <span>1&ndash;${rows.length} dari ${rows.length}</span>
+          </div>
+          <div class="pager-right">
+            <button class="page-num" disabled>&lsaquo;</button>
+            <button class="page-num active">1</button>
+            <button class="page-num" disabled>&rsaquo;</button>
+          </div>
+        </div>
       </div>
     `;
+  }
+
+  function bindAreaEvents() {
+    const s = $("#area-search");
+    if (s) {
+      s.oninput = (e) => {
+        state.search = e.target.value;
+        render();
+        const f = $("#area-search");
+        if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      };
+    }
+    const fBtn = $("#btn-area-filter");
+    const fPop = $("#area-filter-pop");
+    if (fBtn && fPop) {
+      fBtn.onclick = (e) => { e.stopPropagation(); fPop.classList.toggle("open"); };
+      fPop.onclick = (e) => e.stopPropagation();
+    }
+    const provSel = $("#area-prov-select");
+    if (provSel) {
+      provSel.onchange = (e) => {
+        state.areaProvFilter = e.target.value;
+        state.areaSelectedIds.clear();
+        render();
+      };
+    }
+    const resetProv = $("#btn-area-reset-prov");
+    if (resetProv) resetProv.onclick = () => { state.areaProvFilter = "all"; state.areaSelectedIds.clear(); render(); };
+
+    const clearBtn = $("#btn-area-clear");
+    if (clearBtn) clearBtn.onclick = () => { state.areaSelectedIds.clear(); render(); };
+
+    const cbAll = $("#cb-area-all");
+    if (cbAll) {
+      cbAll.onchange = (e) => {
+        $$(".cb-area-row").forEach(cb => {
+          if (e.target.checked) state.areaSelectedIds.add(cb.dataset.id);
+          else state.areaSelectedIds.delete(cb.dataset.id);
+        });
+        render();
+      };
+    }
+    $$(".cb-area-row").forEach(cb => {
+      cb.onchange = (e) => {
+        if (e.target.checked) state.areaSelectedIds.add(cb.dataset.id);
+        else state.areaSelectedIds.delete(cb.dataset.id);
+        render();
+      };
+    });
+
+    const aksiBtn = $("#btn-area-aksi");
+    const aksiDd = $("#area-aksi-dd");
+    if (aksiBtn && aksiDd) {
+      aksiBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (!aksiBtn.disabled) aksiDd.classList.toggle("open");
+      };
+      $$("[data-area-aksi]", aksiDd).forEach(it => {
+        it.onclick = (e) => {
+          e.stopPropagation();
+          aksiDd.classList.remove("open");
+          openAreaAssignModal(it.dataset.areaAksi, [...state.areaSelectedIds], false, false);
+        };
+      });
+    }
+
+    $$("[data-area-edit-one]").forEach(b => {
+      b.onclick = () => {
+        const rec = state.areaPengawasan.find(a => a.id === b.dataset.areaEditOne);
+        openAreaAssignModal(rec?.aktif ? "ganti" : "tandai", [b.dataset.areaEditOne], rec?.satwas !== "-", rec?.wilker !== "-");
+      };
+    });
+    $$("[data-area-reset-one]").forEach(b => {
+      b.onclick = () => {
+        const rec = state.areaPengawasan.find(a => a.id === b.dataset.areaResetOne);
+        if (rec) {
+          rec.upt = "-"; rec.satwas = "-"; rec.wilker = "-"; rec.aktif = false;
+          render();
+          showToast(`Penandaan Area Pengawasan ${rec.kota} dikosongkan.`, "info");
+        }
+      };
+    });
+  }
+
+  function openAreaAssignModal(mode, targetIds, showSatwas = false, showWilker = false) {
+    const isGanti = mode === "ganti";
+    const targets = state.areaPengawasan.filter(a => targetIds.includes(a.id));
+    const activeUpts = state.unitKerja.filter(u => u.aktif && u.kategori === "UPT");
+
+    openModal(`
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>${isGanti ? "Ganti Area Pengawasan" : "Tandai Area Pengawasan"}</h3>
+          <button class="modal-close" id="m-close">&times;</button>
+        </div>
+        <form class="modal-body" id="form-area-assign">
+          <div class="chips-box">
+            <div class="chips-header">
+              <span>${isGanti ? "Area yang ditandai" : "Area yang akan ditandai"}</span>
+              <span class="tab-count" style="background:#2563EB;color:#fff;">${targets.length}</span>
+            </div>
+            ${targets.map(t => `<div class="chip-item"><span>${esc(t.kota)}, ${esc(t.provinsi)}</span></div>`).join("")}
+          </div>
+
+          <div class="section-heading"><span class="title">Unit Pengawasan</span></div>
+
+          <div class="field">
+            <label>Unit Kerja (UPT) <span class="req">*</span></label>
+            <select name="upt">
+              ${activeUpts.map(u => `<option value="${esc(u.nama)}" ${targets[0]?.upt === u.nama ? "selected" : ""}>${esc(u.nama)}</option>`).join("")}
+            </select>
+          </div>
+
+          ${showSatwas ? `
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <label>Satuan Pengawasan (Satwas) <span class="req">*</span></label>
+                <button type="button" id="btn-rm-satwas" style="font-size:11px;color:#DC2626;font-weight:600;">Hapus Bagian</button>
+              </div>
+              <select name="satwas">
+                ${state.satwas.filter(s => s.aktif).map(s => `<option value="${esc(s.nama)}" ${targets[0]?.satwas === s.nama ? "selected" : ""}>${esc(s.nama)}</option>`).join("")}
+              </select>
+            </div>
+          ` : `
+            <div>
+              <button type="button" class="btn-outline" id="btn-add-satwas" style="color:#2563EB;border-color:#BFDBFE;background:#EFF6FF;">+ Tambah Satuan Pengawasan</button>
+            </div>
+          `}
+
+          ${showSatwas && !showWilker ? `
+            <div>
+              <button type="button" class="btn-outline" id="btn-add-wilker" style="color:#2563EB;border-color:#BFDBFE;background:#EFF6FF;">+ Tambah Wilayah Kerja (Wilker)</button>
+            </div>
+          ` : ""}
+
+          ${showSatwas && showWilker ? `
+            <div class="field">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <label>Wilayah Kerja (Wilker)</label>
+                <button type="button" id="btn-rm-wilker" style="font-size:11px;color:#DC2626;font-weight:600;">Hapus Bagian</button>
+              </div>
+              <select name="wilker">
+                ${state.wilker.filter(w => w.aktif).map(w => `<option value="${esc(w.nama)}" ${targets[0]?.wilker === w.nama ? "selected" : ""}>${esc(w.nama)}</option>`).join("")}
+              </select>
+            </div>
+          ` : ""}
+        </form>
+        <div class="modal-footer">
+          <button class="btn-outline" id="m-cancel">Batal</button>
+          <button class="btn-primary" id="m-submit">Simpan</button>
+        </div>
+      </div>
+    `, 1);
+
+    $("#m-close").onclick = () => closeModal(1);
+    $("#m-cancel").onclick = () => closeModal(1);
+    const addS = $("#btn-add-satwas");
+    if (addS) addS.onclick = () => openAreaAssignModal(mode, targetIds, true, false);
+    const rmS = $("#btn-rm-satwas");
+    if (rmS) rmS.onclick = () => openAreaAssignModal(mode, targetIds, false, false);
+    const addW = $("#btn-add-wilker");
+    if (addW) addW.onclick = () => openAreaAssignModal(mode, targetIds, true, true);
+    const rmW = $("#btn-rm-wilker");
+    if (rmW) rmW.onclick = () => openAreaAssignModal(mode, targetIds, true, false);
+
+    $("#m-submit").onclick = () => {
+      const fd = new FormData($("#form-area-assign"));
+      targets.forEach(t => {
+        t.upt = fd.get("upt") || "-";
+        t.satwas = showSatwas ? (fd.get("satwas") || "-") : "-";
+        t.wilker = (showSatwas && showWilker) ? (fd.get("wilker") || "-") : "-";
+        t.aktif = true;
+      });
+      state.areaSelectedIds.clear();
+      closeModal(1);
+      render();
+      showToast(`${targets.length} Area Pengawasan berhasil diperbarui.`, "success");
+    };
   }
 
   // Initial Boot
