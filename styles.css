@@ -843,6 +843,13 @@ table.data-table tbody tr:hover td {
   transform: translateY(-1px);
 }
 
+.act-btn:disabled {
+  background: #CBD5E1 !important;
+  color: #64748B;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .act-btn.riwayat { background: var(--navy); }
 .act-btn.edit { background: var(--blue); }
 .act-btn.off { background: var(--red); }
